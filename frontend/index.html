@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transformer Architecture Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1520;
+    --bg3: #111d2e;
+    --border: #1e3248;
+    --border2: #264060;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --accent5: #ef4444;
+    --text: #e2eaf4;
+    --text2: #8ba4c0;
+    --text3: #4a6a8a;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+    --glow2: 0 0 30px rgba(124,58,237,0.2);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,212,255,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,58,237,0.05) 0%, transparent 60%);
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(13,21,32,0.8);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 15px rgba(0,212,255,0.3);
+  }
+  .header h1 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .header-sub {
+    font-size: 0.7rem;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* MAIN LAYOUT */
+  .main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* INPUT PANEL */
+  .input-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 32px;
+    box-shadow: var(--glow);
+  }
+  .input-panel h2 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-family: var(--mono);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .input-panel h2::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .input-row {
+    display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px; }
+  .input-group label {
+    font-size: 0.72rem;
+    color: var(--text2);
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+  .input-group input, .input-group select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-group input:focus, .input-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+  .input-group select option { background: var(--bg3); }
+  .input-note {
+    font-size: 0.75rem;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 4px;
+  }
+  .input-note.error {
+    color: var(--accent5);
+  }
+
+  .run-btn {
+    background: linear-gradient(135deg, var(--accent), #0080ff);
+    color: #000;
+    font-weight: 700;
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    padding: 11px 28px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .run-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,255,0.4); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* PIPELINE FLOW */
+  .pipeline-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 24px;
+  }
+  .pipeline-header h3 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+  .pipeline-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border2), transparent);
+  }
+
+  /* STEP CARDS */
+  .steps-container { display: flex; flex-direction: column; gap: 12px; }
+
+  .step-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .step-card.active { border-color: var(--border2); }
+  .step-card.completed { border-color: rgba(16,185,129,0.3); }
+  .step-card.running { border-color: rgba(0,212,255,0.4); box-shadow: 0 0 15px rgba(0,212,255,0.1); }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    gap: 14px;
+    transition: background 0.15s;
+  }
+  .step-header:hover { background: rgba(255,255,255,0.02); }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .step-num.idle { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .step-num.running { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.4); animation: pulse 1s infinite; }
+  .step-num.done { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .step-title-group { flex: 1; }
+  .step-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+  .step-subtitle {
+    font-size: 0.7rem;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  .step-actions { display: flex; align-items: center; gap: 8px; }
+
+  .info-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .info-btn:hover { background: rgba(0,212,255,0.2); }
+  .info-btn.active { background: rgba(0,212,255,0.2); box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+
+  .collapse-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    transition: all 0.15s;
+  }
+  .collapse-btn:hover { border-color: var(--border2); color: var(--text2); }
+
+  .step-status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text3);
+    flex-shrink: 0;
+  }
+  .step-status-dot.running { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1s infinite; }
+  .step-status-dot.done { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* STEP CONTENT */
+  .step-content {
+    border-top: 1px solid var(--border);
+    padding: 20px 24px;
+    display: none;
+  }
+  .step-content.open { display: block; }
+
+  /* SECTION: explanation */
+  .explain-box {
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.1);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .explain-box.visible { display: block; }
+
+  /* SUBSECTIONS */
+  .data-section { margin-bottom: 20px; }
+  .data-label {
+    font-size: 0.67rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .data-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* TOKEN PILLS */
+  .token-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .token-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: default;
+    transition: border-color 0.15s;
+  }
+  .token-pill:hover { border-color: var(--accent); }
+  .token-text {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text);
+    white-space: pre;
+  }
+  .token-id {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--accent);
+  }
+
+  /* VECTOR DISPLAY */
+  .vector-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .vector-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .vector-token {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text2);
+    width: 70px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vector-bars {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    flex: 1;
+    height: 32px;
+  }
+  .vector-bar {
+    width: 14px;
+    border-radius: 2px 2px 0 0;
+    transition: height 0.3s ease;
+    min-height: 2px;
+  }
+  .vector-vals {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+  }
+
+  /* ATTENTION HEATMAP */
+  .attn-grid {
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  .attn-table {
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+  }
+  .attn-table th {
+    padding: 6px 10px;
+    color: var(--text3);
+    text-align: center;
+    font-weight: 400;
+    white-space: nowrap;
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .attn-table td {
+    width: 52px; height: 36px;
+    text-align: center;
+    font-size: 0.65rem;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.03);
+    transition: opacity 0.2s;
+    cursor: default;
+  }
+  .attn-table td:hover { opacity: 0.7; }
+
+  /* PE FORMULA */
+  .formula-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent4);
+    margin-bottom: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  /* DECODER STEPS */
+  .decode-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .decode-step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+  }
+  .decode-step-num {
+    color: var(--accent2);
+    font-weight: 600;
+    min-width: 20px;
+  }
+  .decode-input { color: var(--text3); flex: 1; }
+  .decode-arrow { color: var(--border2); }
+  .decode-token {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: #a78bfa;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .decode-prob { color: var(--text3); font-size: 0.68rem; }
+
+  /* SOFTMAX BARS */
+  .softmax-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .softmax-row { display: flex; align-items: center; gap: 10px; }
+  .softmax-token {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text);
+    width: 100px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .softmax-bar-wrap {
+    flex: 1;
+    height: 22px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .softmax-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.6s ease;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
+  }
+  .softmax-pct {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: rgba(0,0,0,0.7);
+    font-weight: 700;
+  }
+
+  /* PIPELINE FLOW DIAGRAM */
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 20px 0;
+    margin-bottom: 32px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .flow-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .flow-box {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-family: var(--mono);
+    font-weight: 500;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .flow-box:hover { border-color: var(--accent); color: var(--accent); }
+  .flow-box.active-node { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.08); box-shadow: 0 0 10px rgba(0,212,255,0.15); }
+  .flow-box.done-node { border-color: rgba(16,185,129,0.4); color: var(--accent3); background: rgba(16,185,129,0.06); }
+  .flow-step-num { font-size: 0.6rem; color: var(--text3); font-family: var(--mono); }
+  .flow-arrow {
+    color: var(--text3);
+    font-size: 1rem;
+    padding: 0 4px;
+    flex-shrink: 0;
+    align-self: center;
+    margin-bottom: 16px;
+  }
+
+  /* RESULT BANNER */
+  .result-banner {
+    background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(0,212,255,0.08));
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 12px;
+    padding: 20px 28px;
+    margin-top: 24px;
+    display: none;
+  }
+  .result-banner.visible { display: block; }
+  .result-banner-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent3);
+    font-family: var(--mono);
+    margin-bottom: 10px;
+  }
+  .result-translation {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+  .result-meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .result-meta-item {
+    display: flex; gap: 6px; align-items: center;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+  }
+  .result-meta-key { color: var(--text3); }
+  .result-meta-val { color: var(--text2); }
+
+  /* ERROR */
+  .error-box {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: #fca5a5;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    display: none;
+  }
+  .error-box.visible { display: block; }
+
+  /* LOADING SPINNER */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,212,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TAGS */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.03em;
+  }
+  .tag-blue { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2); color: var(--accent); }
+  .tag-purple { background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.25); color: #a78bfa; }
+  .tag-green { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--accent3); }
+  .tag-yellow { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: var(--accent4); }
+
+  /* KV TABLE */
+  .kv-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.75rem; }
+  .kv-table td { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .kv-table td:first-child { color: var(--text3); width: 180px; }
+  .kv-table td:last-child { color: var(--text2); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 40px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+  footer span { color: var(--text2); }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    .header { padding: 14px 16px; }
+    .main { padding: 20px 12px 60px; }
+    .input-panel { padding: 20px 16px; }
+    .input-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>Transformer Architecture Visualizer</h1>
+      <div class="header-sub" id="headerSub">Encoder–Decoder Pipeline · Translation Task</div>
+    </div>
+  </div>
+  <div class="header-badge">Biplab Sil · 2026</div>
+</header>
+
+<main class="main">
+
+  <!-- INPUT PANEL -->
+  <div class="input-panel">
+    <h2>Pipeline Configuration</h2>
+    <div class="input-row">
+      <div class="input-group" style="flex:1">
+        <label>TASK</label>
+        <select id="taskMode" onchange="updateTaskUI()">
+          <option value="translation">Translation</option>
+          <option value="next_token">Next Token Prediction</option>
+        </select>
+      </div>
+      <div class="input-group" style="flex:2">
+        <label>INPUT TEXT</label>
+        <input type="text" id="inputText" value="I love to eat apple" placeholder="Enter text..." oninput="updateTokenCount()" />
+        <div class="input-note" id="tokenNote">Max 10 tokens allowed. Approximate tokens: 5</div>
+      </div>
+      <div class="input-group" id="langGroup">
+        <label>TARGET LANGUAGE</label>
+        <select id="targetLang">
+          <option value="French">French</option>
+          <option value="German">German</option>
+          <option value="Spanish">Spanish</option>
+          <option value="Italian">Italian</option>
+          <option value="Japanese">Japanese</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Bengali">Bengali</option>
+          <option value="Arabic">Arabic</option>
+          <option value="Portuguese">Portuguese</option>
+          <option value="Chinese">Chinese (Simplified)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>TEMPERATURE <span id="tempValue">0.20</span></label>
+        <input type="range" id="temperature" min="0" max="1" step="0.05" value="0.2" oninput="updateSamplingUI()" />
+      </div>
+      <div class="input-group">
+        <label>TOP-P <span id="topPValue">0.95</span></label>
+        <input type="range" id="topP" min="0" max="1" step="0.05" value="0.95" oninput="updateSamplingUI()" />
+      </div>
+      <div class="input-group">
+        <label>TOP-K</label>
+        <input type="number" id="topK" min="0" max="1000" step="1" value="0" />
+      </div>
+      <div class="input-group">
+        <label>BACKEND URL</label>
+        <input type="text" id="backendUrl" value="https://transformer-architecture-visualizer-x4zt.onrender.com" />
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runPipeline()">
+        <span id="btnIcon">▶</span>
+        <span id="btnText">Run Pipeline</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- PIPELINE FLOW DIAGRAM -->
+  <div class="pipeline-header">
+    <h3>End-to-End Pipeline</h3>
+    <div class="pipeline-line"></div>
+  </div>
+
+  <div class="flow-diagram" id="flowDiagram">
+    <div class="flow-node"><div class="flow-box" id="fnode0" onclick="scrollToStep(0)">① Input</div><div class="flow-step-num">Raw Text</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode1" onclick="scrollToStep(1)">② Tokenise</div><div class="flow-step-num">BPE → IDs</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode2" onclick="scrollToStep(2)">③ Embed</div><div class="flow-step-num">IDs → Vectors</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode3" onclick="scrollToStep(3)">④ Pos.Encode</div><div class="flow-step-num">sin/cos inject</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode4" onclick="scrollToStep(4)">⑤ Encoder</div><div class="flow-step-num">Attn + FFN</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode5" onclick="scrollToStep(5)">⑥ Decoder</div><div class="flow-step-num">Cross-Attn</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode6" onclick="scrollToStep(6)">⑦ Linear+Softmax</div><div class="flow-step-num">Logits → Probs</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node"><div class="flow-box" id="fnode7" onclick="scrollToStep(7)">⑧ Output</div><div class="flow-step-num">Translation</div></div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="steps-container" id="stepsContainer">
+
+    <!-- STEP 0: Input -->
+    <div class="step-card" id="step0">
+      <div class="step-header" onclick="toggleCollapse(0)">
+        <div class="step-num idle" id="snum0">①</div>
+        <div class="step-title-group">
+          <div class="step-title">Input Layer</div>
+          <div class="step-subtitle">Raw UTF-8 text → pipeline entry point</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info0" title="Toggle explanation" onclick="event.stopPropagation(); toggleInfo(0)">ℹ</button>
+          <button class="collapse-btn" id="coll0" onclick="event.stopPropagation(); toggleCollapse(0)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot0"></div>
+      </div>
+      <div class="step-content open" id="scontent0">
+        <div class="explain-box" id="exp0">
+          The input layer is the entry point — it accepts arbitrary UTF-8 text. No computation happens here; the model receives the raw string and passes it to the tokeniser. Pre-processing (lowercasing, normalisation) may apply.
+        </div>
+        <div class="data-section">
+          <div class="data-label">Raw Input</div>
+          <div id="input-display" style="font-family:var(--mono);font-size:1rem;color:var(--text);background:var(--bg3);padding:12px 16px;border-radius:8px;border:1px solid var(--border);">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 1: Tokenisation -->
+    <div class="step-card" id="step1">
+      <div class="step-header" onclick="toggleCollapse(1)">
+        <div class="step-num idle" id="snum1">②</div>
+        <div class="step-title-group">
+          <div class="step-title">Tokenisation</div>
+          <div class="step-subtitle">BPE (cl100k_base) · Text → Token IDs</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info1" onclick="event.stopPropagation(); toggleInfo(1)">ℹ</button>
+          <button class="collapse-btn" id="coll1" onclick="event.stopPropagation(); toggleCollapse(1)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot1"></div>
+      </div>
+      <div class="step-content open" id="scontent1">
+        <div class="explain-box" id="exp1"></div>
+        <div class="data-section">
+          <div class="data-label">Token → ID Mapping</div>
+          <div class="token-list" id="token-list"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Statistics</div>
+          <table class="kv-table" id="tok-stats"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Embedding -->
+    <div class="step-card" id="step2">
+      <div class="step-header" onclick="toggleCollapse(2)">
+        <div class="step-num idle" id="snum2">③</div>
+        <div class="step-title-group">
+          <div class="step-title">Input Embedding</div>
+          <div class="step-subtitle">text-embedding-3-small · IDs → Dense Vectors</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info2" onclick="event.stopPropagation(); toggleInfo(2)">ℹ</button>
+          <button class="collapse-btn" id="coll2" onclick="event.stopPropagation(); toggleCollapse(2)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot2"></div>
+      </div>
+      <div class="step-content open" id="scontent2">
+        <div class="explain-box" id="exp2"></div>
+        <div class="data-section">
+          <div class="data-label">Embedding Vectors (first 8 dims)</div>
+          <div class="vector-row" id="embed-vectors"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Shape Info</div>
+          <table class="kv-table" id="embed-stats"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Positional Encoding -->
+    <div class="step-card" id="step3">
+      <div class="step-header" onclick="toggleCollapse(3)">
+        <div class="step-num idle" id="snum3">④</div>
+        <div class="step-title-group">
+          <div class="step-title">Positional Encoding</div>
+          <div class="step-subtitle">Sinusoidal · Inject token order into vectors</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info3" onclick="event.stopPropagation(); toggleInfo(3)">ℹ</button>
+          <button class="collapse-btn" id="coll3" onclick="event.stopPropagation(); toggleCollapse(3)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot3"></div>
+      </div>
+      <div class="step-content open" id="scontent3">
+        <div class="explain-box" id="exp3"></div>
+        <div class="data-section">
+          <div class="data-label">Formula</div>
+          <div class="formula-box" id="pe-formula"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">PE Vectors per Token (16 dims)</div>
+          <div class="vector-row" id="pe-vectors"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">X = Embedding + PE (combined, 16 dims)</div>
+          <div class="vector-row" id="combined-vectors"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: Encoder -->
+    <div class="step-card" id="step4">
+      <div class="step-header" onclick="toggleCollapse(4)">
+        <div class="step-num idle" id="snum4">⑤</div>
+        <div class="step-title-group">
+          <div class="step-title">Encoder Block</div>
+          <div class="step-subtitle">Multi-Head Self-Attention + FFN + LayerNorm</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info4" onclick="event.stopPropagation(); toggleInfo(4)">ℹ</button>
+          <button class="collapse-btn" id="coll4" onclick="event.stopPropagation(); toggleCollapse(4)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot4"></div>
+      </div>
+      <div class="step-content open" id="scontent4">
+        <div class="explain-box" id="exp4"></div>
+        <div class="data-section">
+          <div class="data-label">Self-Attention Weights Heatmap</div>
+          <div id="attn-exp" style="font-size:0.75rem;color:var(--text3);font-family:var(--mono);margin-bottom:8px;"></div>
+          <div class="attn-grid"><table class="attn-table" id="attn-table"></table></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">FFN Preview</div>
+          <div id="ffn-info" style="font-size:0.78rem;color:var(--text2);font-family:var(--mono);line-height:1.7;background:var(--bg3);padding:12px 16px;border-radius:8px;border:1px solid var(--border);">—</div>
+          <div class="attn-grid"><table class="attn-table" id="ffn-table"></table></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Residual + LayerNorm</div>
+          <div style="font-size:0.78rem;color:var(--text2);font-family:var(--mono);background:var(--bg3);padding:12px 16px;border-radius:8px;border:1px solid var(--border);" id="res-norm">—</div>
+          <div class="attn-grid"><table class="attn-table" id="res-norm-table"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5: Decoder -->
+    <div class="step-card" id="step5">
+      <div class="step-header" onclick="toggleCollapse(5)">
+        <div class="step-num idle" id="snum5">⑥</div>
+        <div class="step-title-group">
+          <div class="step-title">Decoder Block</div>
+          <div class="step-subtitle">INFERENCE MODE: Autoregressive generation with causal masking</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info5" onclick="event.stopPropagation(); toggleInfo(5)">ℹ</button>
+          <button class="collapse-btn" id="coll5" onclick="event.stopPropagation(); toggleCollapse(5)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot5"></div>
+      </div>
+      <div class="step-content open" id="scontent5">
+        <div class="explain-box" id="exp5"></div>
+        <div class="data-section">
+          <div class="data-label">Auto-Regressive Decoding Steps</div>
+          <div class="decode-steps" id="decode-steps"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Cross-Attention Heatmap (Decoder → Encoder)</div>
+          <div id="cross-attn-exp" style="font-size:0.75rem;color:var(--text3);font-family:var(--mono);margin-bottom:8px;">Decoder tokens (rows) attending to Encoder tokens (columns)</div>
+          <div class="attn-grid"><table class="attn-table" id="cross-attn-table"></table></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Cross-Attention Explanation</div>
+          <div style="font-size:0.78rem;color:var(--text2);font-family:var(--mono);line-height:1.7;background:var(--bg3);padding:12px 16px;border-radius:8px;border:1px solid var(--border);" id="cross-attn-note">—</div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Output Tokens</div>
+          <div class="token-list" id="output-tokens"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 6: Linear + Softmax -->
+    <div class="step-card" id="step6">
+      <div class="step-header" onclick="toggleCollapse(6)">
+        <div class="step-num idle" id="snum6">⑦</div>
+        <div class="step-title-group">
+          <div class="step-title">Linear Projection + Softmax</div>
+          <div class="step-subtitle">hidden_state → logits → probability distribution</div>
+        </div>
+        <div class="step-actions">
+          <button class="info-btn" id="info6" onclick="event.stopPropagation(); toggleInfo(6)">ℹ</button>
+          <button class="collapse-btn" id="coll6" onclick="event.stopPropagation(); toggleCollapse(6)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot6"></div>
+      </div>
+      <div class="step-content open" id="scontent6">
+        <div class="explain-box" id="exp6"></div>
+        <div class="data-section">
+          <div class="data-label">Token Probabilities at Each Generation Step</div>
+          <div id="softmax-steps" style="max-height:500px;overflow-y:auto;"></div>
+        </div>
+        <div class="data-section">
+          <div class="data-label">Softmax Info</div>
+          <table class="kv-table" id="softmax-stats"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 7: Output -->
+    <div class="step-card" id="step7">
+      <div class="step-header" onclick="toggleCollapse(7)">
+        <div class="step-num idle" id="snum7">⑧</div>
+        <div class="step-title-group">
+          <div class="step-title">Output</div>
+          <div class="step-subtitle">Final decoded translation</div>
+        </div>
+        <div class="step-actions">
+          <button class="collapse-btn" id="coll7" onclick="event.stopPropagation(); toggleCollapse(7)">−</button>
+        </div>
+        <div class="step-status-dot" id="dot7"></div>
+      </div>
+      <div class="step-content open" id="scontent7">
+        <div class="result-banner visible" id="resultBanner">
+          <div class="result-banner-title">✓ Translation Complete</div>
+          <div class="result-translation" id="resultTranslation">—</div>
+          <div class="result-meta" id="resultMeta"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end steps -->
+
+</main>
+
+<footer>
+  <span>© 2026 Proprietary of Biplab Sil</span> · Transformer Architecture Visualizer · LLM Science Series
+</footer>
+
+<script>
+const STEPS = 8;
+let collapseState = Array(STEPS).fill(true);  // open by default
+let infoState = Array(STEPS).fill(false);
+
+function toggleCollapse(i) {
+  collapseState[i] = !collapseState[i];
+  const content = document.getElementById('scontent' + i);
+  const btn = document.getElementById('coll' + i);
+  if (collapseState[i]) {
+    content.classList.add('open');
+    btn.textContent = '−';
+  } else {
+    content.classList.remove('open');
+    btn.textContent = '+';
+  }
+}
+
+function toggleInfo(i) {
+  infoState[i] = !infoState[i];
+  const expEl = document.getElementById('exp' + i);
+  const btn = document.getElementById('info' + i);
+  if (expEl) {
+    expEl.classList.toggle('visible', infoState[i]);
+    btn.classList.toggle('active', infoState[i]);
+  }
+}
+
+function scrollToStep(i) {
+  document.getElementById('step' + i).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function setStepState(i, state) {
+  // state: 'idle' | 'running' | 'done'
+  const num = document.getElementById('snum' + i);
+  const dot = document.getElementById('dot' + i);
+  const card = document.getElementById('step' + i);
+  const nums = ['①','②','③','④','⑤','⑥','⑦','⑧'];
+  num.textContent = nums[i];
+  num.className = 'step-num ' + state;
+  dot.className = 'step-status-dot ' + (state === 'done' ? 'done' : state === 'running' ? 'running' : '');
+  card.className = 'step-card ' + (state === 'done' ? 'completed' : state === 'running' ? 'running' : '');
+  // update flow node
+  const fnode = document.getElementById('fnode' + i);
+  if (fnode) fnode.className = 'flow-box ' + (state === 'done' ? 'done-node' : state === 'running' ? 'active-node' : '');
+}
+
+function resetAll() {
+  for (let i = 0; i < STEPS; i++) setStepState(i, 'idle');
+}
+
+// Colour interpolation for heatmap
+function heatColor(val) {
+  // val: 0..1  → dark blue → cyan → white
+  const r = Math.round(val * 100);
+  const g = Math.round(val * 212);
+  const b = Math.round(100 + val * 155);
+  return `rgb(${r},${g},${b})`;
+}
+
+function barColor(val, idx) {
+  const hues = ['#00d4ff','#7c3aed','#10b981','#f59e0b','#ef4444','#ec4899','#8b5cf6','#06b6d4'];
+  return hues[idx % hues.length];
+}
+
+function renderTokenList(tokens, ids, containerId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = tokens.map((t, i) =>
+    `<div class="token-pill">
+      <span class="token-text">${escHtml(t)}</span>
+      <span class="token-id">${ids[i]}</span>
+    </div>`
+  ).join('');
+}
+
+function renderVectors(tokens, embeddings, containerId, color) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = tokens.map((t, i) => {
+    const vals = embeddings[i];
+    const max = Math.max(...vals.map(Math.abs)) || 1;
+    const bars = vals.map((v, j) =>
+      `<div class="vector-bar" style="height:${Math.round((Math.abs(v)/max)*28)+2}px;background:${v >= 0 ? color : '#ef4444'};opacity:${0.4+0.6*(Math.abs(v)/max)}"></div>`
+    ).join('');
+    return `<div class="vector-item">
+      <div class="vector-token">${escHtml(t)}</div>
+      <div class="vector-bars">${bars}</div>
+      <div class="vector-vals">[${vals.slice(0,6).map(v=>v.toFixed(4)).join(', ')} …]</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAttnTable(tokens, weights) {
+  const el = document.getElementById('attn-table');
+  const head = `<tr><th></th>${tokens.map(t=>`<th>${escHtml(t.trim().substring(0,6))}</th>`).join('')}</tr>`;
+  const rows = tokens.map((rt, i) =>
+    `<tr><th style="text-align:right;padding-right:8px;">${escHtml(rt.trim().substring(0,6))}</th>` +
+    weights[i].map(w => {
+      const bg = heatColor(w);
+      const textColor = w > 0.5 ? '#000' : '#fff';
+      return `<td style="background:${bg};color:${textColor}">${w.toFixed(2)}</td>`;
+    }).join('') + '</tr>'
+  ).join('');
+  el.innerHTML = head + rows;
+}
+
+function renderCrossAttentionTable(decoder_tokens, encoder_tokens, cross_attn_weights) {
+  const el = document.getElementById('cross-attn-table');
+  if (!el || !decoder_tokens || !encoder_tokens || !cross_attn_weights) return;
+  
+  const head = `<tr><th></th>${encoder_tokens.map(t=>`<th style="font-size:0.7rem;padding:2px;">${escHtml(t.trim().substring(0,5))}</th>`).join('')}</tr>`;
+  const rows = decoder_tokens.map((dt, i) => {
+    const weights = cross_attn_weights[i] || [];
+    return `<tr><th style="text-align:right;padding-right:4px;font-size:0.7rem;">${escHtml(dt.trim().substring(0,5))}</th>` +
+    weights.map(w => {
+      const bg = heatColor(w);
+      const textColor = w > 0.5 ? '#000' : '#fff';
+      return `<td style="background:${bg};color:${textColor};font-size:0.65rem;padding:2px;text-align:center;">${w.toFixed(2)}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+  el.innerHTML = head + rows;
+}
+
+function formatPreview(arr, count = 4) {
+  if (!Array.isArray(arr)) return '';
+  const values = arr.slice(0, count).map(v => v.toFixed(4));
+  return `[${values.join(', ')}${arr.length > count ? ' …' : ''}]`;
+}
+
+function renderEncoderFfnTable(tokens, enc) {
+  const el = document.getElementById('ffn-table');
+  const head = '<tr><th>Token</th><th>FFN Input</th><th>After ReLU</th><th>FFN Output</th></tr>';
+  const rows = tokens.map((t, i) =>
+    `<tr><th style="text-align:right;padding-right:8px;">${escHtml(t.trim().substring(0,8))}</th>` +
+    `<td>${escHtml(formatPreview(enc.ffn.input[i]))}</td>` +
+    `<td>${escHtml(formatPreview(enc.ffn.after_relu[i]))}</td>` +
+    `<td>${escHtml(formatPreview(enc.ffn.output[i]))}</td></tr>`
+  ).join('');
+  el.innerHTML = head + rows;
+}
+
+function renderEncoderResidualTable(tokens, enc) {
+  const el = document.getElementById('res-norm-table');
+  const head = '<tr><th>Token</th><th>Residual 1</th><th>LayerNorm 1</th><th>Residual 2</th><th>LayerNorm 2</th></tr>';
+  const rows = tokens.map((t, i) =>
+    `<tr><th style="text-align:right;padding-right:8px;">${escHtml(t.trim().substring(0,8))}</th>` +
+    `<td>${escHtml(formatPreview(enc.residual1[i]))}</td>` +
+    `<td>${escHtml(formatPreview(enc.layer_norm1[i]))}</td>` +
+    `<td>${escHtml(formatPreview(enc.residual2[i]))}</td>` +
+    `<td>${escHtml(formatPreview(enc.layer_norm2[i]))}</td></tr>`
+  ).join('');
+  el.innerHTML = head + rows;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function kv(rows) {
+  return rows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+}
+
+function countApproxTokens(text) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function updateTokenCount() {
+  const input = document.getElementById('inputText').value;
+  const count = countApproxTokens(input);
+  const note = document.getElementById('tokenNote');
+  note.textContent = `Max 10 tokens allowed. Approximate tokens: ${count}`;
+  note.classList.toggle('error', count > 10);
+  document.getElementById('runBtn').disabled = count > 10;
+}
+
+function updateSamplingUI() {
+  const temp = parseFloat(document.getElementById('temperature').value);
+  const topP = parseFloat(document.getElementById('topP').value);
+  document.getElementById('tempValue').textContent = temp.toFixed(2);
+  document.getElementById('topPValue').textContent = topP.toFixed(2);
+}
+
+function updateTaskUI() {
+  const task = document.getElementById('taskMode').value;
+  const langGroup = document.getElementById('langGroup');
+  const headerSub = document.getElementById('headerSub');
+  
+  if (task === 'translation') {
+    langGroup.style.display = 'flex';
+    headerSub.textContent = 'Encoder–Decoder Pipeline · Translation Task';
+    document.getElementById('inputText').placeholder = 'Enter text to translate...';
+    
+    // Show encoder in flow diagram
+    document.getElementById('fnode4').style.display = 'block';
+    document.querySelectorAll('.flow-diagram .flow-arrow')[4].style.display = 'block';  // Arrow before decoder
+    
+    // Update step labels
+    document.querySelector('[id="fnode5"] .flow-box').textContent = '⑥ Decoder';
+    document.querySelector('[id="fnode5"] .flow-step-num').textContent = 'Cross-Attn';
+    document.querySelector('[id="fnode6"] .flow-box').textContent = '⑦ Linear+Softmax';
+    document.querySelector('[id="fnode7"] .flow-box').textContent = '⑧ Output';
+    document.querySelector('[id="fnode7"] .flow-step-num').textContent = 'Translation';
+    
+    // Update decode steps label
+    const decodeLabel = document.querySelector('.decode-steps')?.previousElementSibling;
+    if (decodeLabel) decodeLabel.textContent = 'Auto-Regressive Decoding Steps';
+    
+  } else {
+    langGroup.style.display = 'none';
+    headerSub.textContent = 'Decoder-Only · Next Token Prediction Task';
+    document.getElementById('inputText').placeholder = 'Enter text for next token prediction...';
+    
+    // Hide encoder in flow diagram
+    document.getElementById('fnode4').style.display = 'none';
+    document.querySelectorAll('.flow-diagram .flow-arrow')[4].style.display = 'none';  // Arrow before decoder
+    
+    // Update step labels for next-token
+    document.querySelector('[id="fnode5"] .flow-box').textContent = '⑤ Decoder';
+    document.querySelector('[id="fnode5"] .flow-step-num').textContent = 'Self-Attn';
+    document.querySelector('[id="fnode6"] .flow-box').textContent = '⑥ Linear+Softmax';
+    document.querySelector('[id="fnode7"] .flow-box').textContent = '⑦ Next Token';
+    document.querySelector('[id="fnode7"] .flow-step-num').textContent = 'Prediction';
+    
+    // Update decode steps label
+    const decodeLabel = document.querySelector('.decode-steps')?.previousElementSibling;
+    if (decodeLabel) decodeLabel.textContent = 'Next Token Prediction Steps';
+  }
+}
+
+updateTokenCount();
+updateSamplingUI();
+updateTaskUI();
+
+async function runPipeline() {
+  const text = document.getElementById('inputText').value.trim();
+  const task = document.getElementById('taskMode').value;
+  const lang = document.getElementById('targetLang').value;
+  const temperature = parseFloat(document.getElementById('temperature').value);
+  const topP = parseFloat(document.getElementById('topP').value);
+  const topK = parseInt(document.getElementById('topK').value, 10) || 0;
+  const base = document.getElementById('backendUrl').value.replace(/\/$/, '');
+
+  const tokenCount = countApproxTokens(text);
+  if (tokenCount > 10) {
+    showError(`Input too long: maximum 10 tokens allowed, got ${tokenCount}.`);
+    return;
+  }
+  if (!text) return;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('btnIcon').innerHTML = '<span class="spinner"></span>';
+  document.getElementById('btnText').textContent = 'Processing…';
+  document.getElementById('errorBox').classList.remove('visible');
+  document.getElementById('resultBanner').classList.remove('visible');
+
+  const url = `${base}/pipeline`;
+  const payload = task === 'translation'
+    ? { text, task: 'translation', target_language: lang, temperature, top_k: topK, top_p: topP }
+    : { text, task: 'next_token', temperature, top_k: topK, top_p: topP };
+
+  resetAll();
+
+  // Step 0 — input display immediately
+  setStepState(0, 'running');
+  document.getElementById('input-display').textContent = text;
+  if (!collapseState[0]) toggleCollapse(0);
+  await delay(300);
+  setStepState(0, 'done');
+
+  // Mark steps 1–7 as running sequentially
+  for (let i = 1; i < STEPS; i++) setStepState(i, 'idle');
+  setStepState(1, 'running');
+
+  let data;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+      throw new Error(err.detail || resp.statusText);
+    }
+    data = await resp.json();
+  } catch (e) {
+    showError('Backend error: ' + e.message + '\n\nMake sure the FastAPI server is running at ' + base + '\nand your OPENAI_API_KEY is set in backend/.env');
+    btn.disabled = false;
+    document.getElementById('btnIcon').textContent = '▶';
+    document.getElementById('btnText').textContent = 'Run Pipeline';
+    resetAll();
+    return;
+  }
+
+  // ── STEP 1: Tokenisation ──
+  const tok = data.tokenization;
+  setStepState(1, 'running');
+  await delay(200);
+  document.getElementById('exp1').textContent = tok.explanation;
+  renderTokenList(tok.tokens, tok.token_ids, 'token-list');
+  document.getElementById('tok-stats').innerHTML = kv([
+    ['Encoding', tok.encoding],
+    ['Vocabulary size', tok.vocab_size.toLocaleString()],
+    ['Number of tokens', tok.num_tokens],
+    ['Token IDs', '[' + tok.token_ids.join(', ') + ']'],
+  ]);
+  setStepState(1, 'done');
+
+  // ── STEP 2: Embedding ──
+  const emb = data.embedding;
+  setStepState(2, 'running');
+  await delay(200);
+  document.getElementById('exp2').textContent = emb.explanation;
+  renderVectors(emb.tokens, emb.embeddings_preview, 'embed-vectors', '#00d4ff');
+  document.getElementById('embed-stats').innerHTML = kv([
+    ['Model', emb.model],
+    ['d_model (dims)', emb.d_model],
+    ['Matrix shape', emb.shape],
+    ['Dims shown', emb.preview_dims + ' of ' + emb.d_model],
+  ]);
+  setStepState(2, 'done');
+
+  // ── STEP 3: Positional Encoding ──
+  const pe = data.positional_encoding;
+  setStepState(3, 'running');
+  await delay(200);
+  document.getElementById('exp3').textContent = pe.explanation;
+  document.getElementById('pe-formula').textContent = pe.formula;
+  renderVectors(pe.tokens, pe.pe_vectors, 'pe-vectors', '#f59e0b');
+  renderVectors(pe.tokens, pe.combined_preview, 'combined-vectors', '#10b981');
+  setStepState(3, 'done');
+
+  // ── STEP 4: Encoder (only for translation task) ──
+  if (task === 'translation') {
+    const enc = data.encoder;
+    setStepState(4, 'running');
+    await delay(200);
+    document.getElementById('exp4').textContent = enc.description;
+    document.getElementById('attn-exp').textContent = enc.attention.explanation;
+    renderAttnTable(enc.attention.tokens, enc.attention.attention_weights);
+    renderEncoderFfnTable(enc.attention.tokens, enc);
+    renderEncoderResidualTable(enc.attention.tokens, enc);
+    document.getElementById('ffn-info').innerHTML =
+      `${enc.ffn.description}<br><br>` +
+      `Showing first 4 dimensions for each token row below.`;
+    document.getElementById('res-norm').textContent = enc.residual_norm;
+    setStepState(4, 'done');
+  } else {
+    setStepState(4, 'idle');
+  }
+
+  // ── STEP 5: Decoder ──
+  const dec = data.decoder;
+  setStepState(5, 'running');
+  await delay(200);
+  document.getElementById('exp5').textContent = task === 'next_token'
+    ? dec.inference_explanation
+    : (dec.inference_explanation || dec.cross_attention_explanation);
+  
+  // Update cross-attention label based on task
+  const attnLabel = task === 'next_token'
+    ? 'Decoder token attending to Input context (self-attention)'
+    : 'Decoder tokens (rows) attending to Encoder tokens (columns)';
+  document.getElementById('cross-attn-exp').textContent = attnLabel;
+  
+  // Render cross-attention heatmap (Decoder → Encoder or Decoder Self-Attention)
+  renderCrossAttentionTable(dec.output_tokens || [], dec.encoder_tokens || [], dec.cross_attention_weights || []);
+  
+  const inferenceSteps = dec.inference_steps || [];
+  document.getElementById('decode-steps').innerHTML = inferenceSteps.map(s => {
+    const accTokens = (s.accumulated_tokens || []).map(t => escHtml(t)).join(' ');
+    const topPreds = (s.top_3_predictions || [])
+      .map(t => `${escHtml(t.token)}(${(t.prob || 0).toFixed(2)})`)
+      .join(' | ');
+    const attnType = task === 'next_token' ? 'Self-Attn Weights' : 'Cross-Attn Weights';
+    return `<div class="decode-step-row" style="border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:12px;background:var(--bg3);">
+      <div style="font-weight:bold;margin-bottom:8px;color:var(--text1);">Step ${s.step || '?'}</div>
+      <div style="font-size:0.75rem;color:var(--text3);margin-bottom:6px;">
+        <strong>Accumulated:</strong> ${accTokens}
+      </div>
+      <div style="font-size:0.75rem;color:var(--text3);margin-bottom:6px;">
+        <strong>Causal Mask:</strong> ${escHtml(s.masked_attn || 'N/A')}
+      </div>
+      <div style="font-size:0.75rem;color:var(--text3);margin-bottom:6px;">
+        <strong>${attnType}:</strong> ${formatPreview(s.cross_attn_weights || [], 5)}
+      </div>
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:6px;">
+        <strong>${task === 'next_token' ? 'Predicted' : 'Generated'} Token:</strong> <span style="background:var(--accent);color:#000;font-weight:bold;padding:2px 6px;border-radius:3px;">${escHtml(s.generated_token || '?')}</span>
+      </div>
+      <div style="font-size:0.75rem;color:var(--text3);">
+        <strong>Top 3 Predictions:</strong> ${topPreds}
+      </div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3);font-family:var(--mono);font-size:0.8rem;padding:12px;">Inference steps not available.</div>';
+  
+  document.getElementById('cross-attn-note').textContent =
+    (dec.masked_attention_explanation || '') + '\n\n' + (task === 'next_token'
+      ? 'Self-attention allows the decoder to attend to all tokens in the input context. For next-token prediction, the decoder queries the context to predict the most likely next token.'
+      : (dec.cross_attention_explanation || ''));
+  renderTokenList(dec.output_tokens || [], dec.output_token_ids || [], 'output-tokens');
+  setStepState(5, 'done');
+
+  // ── STEP 6: Linear + Softmax ──
+  const ls = data.linear_softmax;
+  setStepState(6, 'running');
+  await delay(200);
+  document.getElementById('exp6').textContent = ls.explanation;
+  
+  // Show probabilities for all tokens at each inference step
+  const inferenceStepsForSoftmax = data.decoder?.inference_steps || [];
+  const softmaxStepsHtml = inferenceStepsForSoftmax.map(step => {
+    const tokenProbs = step.token_probabilities || [];
+    const maxProb = Math.max(...tokenProbs.map(p => p.prob || 0)) || 1;
+    
+    const probBars = tokenProbs.map((p, i) => {
+      const prob = p.prob || 0;
+      const pct = Math.round(prob * 100);
+      const w = Math.round((prob / maxProb) * 100);
+      const isGenerated = p.token === step.generated_token;
+      const bgColor = isGenerated ? '#10b981' : barColor(prob, i);
+      
+      return `<div class="softmax-row" style="background:${isGenerated ? 'rgba(16, 185, 129, 0.1)' : 'transparent'};padding:2px 4px;border-radius:3px;">
+        <div class="softmax-token" style="min-width:60px;font-size:0.7rem;">${escHtml(p.token)}</div>
+        <div class="softmax-bar-wrap" style="flex:1;margin:0 4px;">
+          <div class="softmax-bar-fill" style="width:${w}%;background:${bgColor};height:16px;border-radius:2px;display:flex;align-items:center;justify-content:center;">
+            <span class="softmax-pct" style="font-size:0.65rem;color:#fff;font-weight:${isGenerated ? 'bold' : 'normal'};">${pct}%</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    
+    return `<div style="border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:8px;background:var(--bg3);">
+      <div style="font-weight:bold;margin-bottom:6px;color:var(--text1);font-size:0.8rem;">
+        Step ${step.step}: Generated "<span style="color:#10b981;background:rgba(16,185,129,0.2);padding:1px 4px;border-radius:2px;">${escHtml(step.generated_token)}</span>"
+      </div>
+      <div style="font-size:0.7rem;color:var(--text3);margin-bottom:6px;">All token probabilities:</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.7rem;">${probBars}</div>
+    </div>`;
+  }).join('');
+  
+  const topPredHtml = (ls.top_predictions || []).length ? `
+    <div style="margin-bottom:8px;font-size:0.78rem;color:var(--text2);">
+      <strong>Linear output top token probabilities:</strong>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:10px;">
+      ${(ls.top_predictions || []).map(p => {
+        const prob = p.probability ?? p.prob ?? 0;
+        return `<div style="background:var(--bg4);padding:8px;border-radius:6px;">
+          <div style="font-family:var(--mono);font-size:0.75rem;color:var(--text1);">${escHtml(p.token)}</div>
+          <div style="margin-top:4px;font-size:0.75rem;color:var(--text3);">${Math.round(prob * 100)}%</div>
+        </div>`;
+      }).join('')}
+    </div>
+  ` : '';
+
+  const noteHtml = ls.note ? `<div style="margin-bottom:10px;color:var(--accent5);font-size:0.78rem;">${escHtml(ls.note)}</div>` : '';
+  document.getElementById('softmax-steps').innerHTML = noteHtml + topPredHtml + (softmaxStepsHtml || 
+    '<div style="color:var(--text3);font-size:0.8rem;padding:12px;">No inference steps available.</div>');
+
+  const firstStepProbs = inferenceStepsForSoftmax[0]?.token_probabilities || [];
+  const topPred = firstStepProbs.length > 0 ? firstStepProbs[0] : null;
+  document.getElementById('softmax-stats').innerHTML = kv([
+    ['Vocabulary size', ls.vocab_size ? ls.vocab_size.toLocaleString() : '?'],
+    ['Temperature', typeof ls.temperature !== 'undefined' ? ls.temperature.toFixed(2) : '?'],
+    ['Top-K', typeof ls.top_k !== 'undefined' ? ls.top_k : '?'],
+    ['Top-P', typeof ls.top_p !== 'undefined' ? ls.top_p.toFixed(2) : '?'],
+    ['Decoding strategy', 'Greedy (argmax at each step)'],
+    ['Steps visualized', inferenceStepsForSoftmax.length],
+    ['Top prediction (Step 1)', topPred ? `"${topPred.token}" (${Math.round(topPred.prob*100)}%)` : '—'],
+  ]);
+  setStepState(6, 'done');
+
+  // ── STEP 7: Output ──
+  setStepState(7, 'running');
+  await delay(200);
+  const summary = data.summary;
+  
+  if (task === 'translation') {
+    document.getElementById('resultTranslation').textContent = summary.translation;
+    document.getElementById('resultMeta').innerHTML = `
+      <div class="result-meta-item"><span class="result-meta-key">Input:</span><span class="result-meta-val">"${escHtml(summary.input)}"</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Language:</span><span class="result-meta-val">${escHtml(summary.target_language)}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Temperature:</span><span class="result-meta-val">${summary.temperature?.toFixed?.(2) ?? summary.temperature}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Top-K:</span><span class="result-meta-val">${summary.top_k}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Top-P:</span><span class="result-meta-val">${summary.top_p?.toFixed?.(2) ?? summary.top_p}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Input tokens:</span><span class="result-meta-val">${summary.input_tokens}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Output tokens:</span><span class="result-meta-val">${summary.output_tokens}</span></div>
+    `;
+  } else {
+    document.getElementById('resultTranslation').textContent = summary.predicted_next_token || '?';
+    document.getElementById('resultMeta').innerHTML = `
+      <div class="result-meta-item"><span class="result-meta-key">Context:</span><span class="result-meta-val">"${escHtml(summary.input)}"</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Predicted Next Token:</span><span class="result-meta-val" style="font-weight:bold;color:#10b981;">"${escHtml(summary.predicted_next_token)}"</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Temperature:</span><span class="result-meta-val">${summary.temperature?.toFixed?.(2) ?? summary.temperature}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Top-K:</span><span class="result-meta-val">${summary.top_k}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Top-P:</span><span class="result-meta-val">${summary.top_p?.toFixed?.(2) ?? summary.top_p}</span></div>
+      <div class="result-meta-item"><span class="result-meta-key">Input tokens:</span><span class="result-meta-val">${summary.input_tokens}</span></div>
+    `;
+  }
+  
+  document.getElementById('resultBanner').classList.add('visible');
+  setStepState(7, 'done');
+
+  btn.disabled = false;
+  document.getElementById('btnIcon').textContent = '▶';
+  document.getElementById('btnText').textContent = 'Run Pipeline';
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
